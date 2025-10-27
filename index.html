@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login & Website with Top-Up</title>
+<style>
+body{margin:0;font-family:sans-serif;background:#0f1724;color:#fff;display:flex;justify-content:center;align-items:center;height:100vh;}
+.container{background:#0b1220;padding:30px;border-radius:12px;width:350px;box-shadow:0 6px 18px rgba(0,0,0,0.5);}
+h2{text-align:center;margin-bottom:20px}
+input{width:100%;padding:10px;margin-bottom:12px;border-radius:8px;border:1px solid #333;background:transparent;color:#fff;}
+button{width:100%;padding:10px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-weight:600;cursor:pointer;}
+button:hover{background:#06b6d4;}
+.link{color:#06b6d4;text-align:center;display:block;margin-top:10px;cursor:pointer;font-size:14px;}
+.error{color:#ff4d4d;font-size:14px;margin-bottom:10px;text-align:center;}
+#website{display:none;padding:20px;max-width:1100px;margin:0 auto;color:#fff;}
+header{position:fixed;left:0;right:0;top:0;z-index:50;background:#111827;padding:10px;}
+nav ul{display:flex;gap:14px;list-style:none;padding:0;margin:0;}
+nav a{padding:8px 10px;color:#94a3b8;text-decoration:none;cursor:pointer;}
+nav a:hover{color:#fff;}
+#topup-section{display:none;padding:40px;background:#111827;border-radius:12px;margin-top:20px;}
+.plan{padding:12px;margin:10px 0;border:1px solid #333;border-radius:8px;cursor:pointer;}
+.plan.selected{border:2px solid #06b6d4;background:rgba(6,182,212,0.1);}
+#restricted-content{display:none;padding:20px;background:#1e293b;border-radius:12px;margin-top:20px;}
+</style>
+</head>
+<body>
+
+<div class="container" id="auth">
+<h2 id="form-title">Login</h2>
+<div class="error" id="error"></div>
+<input type="text" id="name" placeholder="Full Name" style="display:none">
+<input type="text" id="username" placeholder="Username" style="display:none">
+<input type="text" id="mobile" placeholder="Mobile Number" style="display:none">
+<input type="email" id="email" placeholder="Email or Mobile">
+<input type="password" id="password" placeholder="Password">
+<button id="submit">Login</button>
+<span class="link" id="toggle">New user? Register here</span>
+</div>
+
+<div id="website">
+<header>
+<nav>
+<ul>
+<li><a href="#home">Home</a></li>
+<li><a href="#" id="topup-link">Top-Up</a></li>
+</ul>
+</nav>
+</header>
+
+<main id="home">
+<section>
+<h1>Welcome to Your Website</h1>
+<p>This is your website content visible after login.</p>
+</section>
+
+<section id="topup-section">
+<h2>Select a Top-Up Plan</h2>
+<div class="plan" data-amount="19" data-days="7">₹19 - 7 Days</div>
+<div class="plan" data-amount="39" data-days="15">₹39 - 15 Days</div>
+<div class="plan" data-amount="69" data-days="28">₹69 - 28 Days</div>
+<button id="pay-button">Next</button>
+</section>
+
+<section id="restricted-content">
+<h2>Restricted Information</h2>
+<p>Visible only after successful top-up payment.</p>
+</section>
+</main>
+</div>
+
+<script>
+// Toggle Login/Register
+let isRegister=false;
+const toggle=document.getElementById("toggle");
+const formTitle=document.getElementById("form-title");
+const submitBtn=document.getElementById("submit");
+const errorDiv=document.getElementById("error");
+
+toggle.addEventListener("click",()=>{
+isRegister=!isRegister;
+errorDiv.textContent="";
+formTitle.textContent=isRegister?"Register":"Login";
+submitBtn.textContent=isRegister?"Register":"Login";
+toggle.textContent=isRegister?"Already have an account? Login":"New user? Register here";
+document.getElementById("name").style.display=isRegister?"block":"none";
+document.getElementById("username").style.display=isRegister?"block":"none";
+document.getElementById("mobile").style.display=isRegister?"block":"none";
+});
+
+// Login/Register
+submitBtn.addEventListener("click",()=>{
+const name=document.getElementById("name").value.trim();
+const username=document.getElementById("username").value.trim();
+const mobile=document.getElementById("mobile").value.trim();
+const email=document.getElementById("email").value.trim();
+const password=document.getElementById("password").value.trim();
+
+let users=JSON.parse(localStorage.getItem("users")||"[]");
+
+if(isRegister){
+if(!name||!username||!mobile||!email||!password){errorDiv.textContent="All fields required";return;}
+if(users.find(u=>u.email===email||u.mobile===mobile)){errorDiv.textContent="User exists";return;}
+users.push({name,username,mobile,email,password});
+localStorage.setItem("users",JSON.stringify(users));
+alert("Registered! Please login.");
+toggle.click();
+}else{
+if(!email||!password){errorDiv.textContent="Enter email & password";return;}
+let user=users.find(u=>u.email===email||u.mobile===email);
+if(!user){errorDiv.textContent="User not found";return;}
+if(user.password!==password){errorDiv.textContent="Incorrect password";return;}
+document.getElementById("auth").style.display="none";
+document.getElementById("website").style.display="block";
+}
+});
+
+// Top-Up Section
+const topupLink=document.getElementById("topup-link");
+const topupSection=document.getElementById("topup-section");
+topupLink.addEventListener("click",()=>{
+topupSection.style.display="block";
+topupSection.scrollIntoView({behavior:"smooth"});
+});
+
+let selectedPlan=null;
+document.querySelectorAll(".plan").forEach(p=>{
+p.addEventListener("click",()=>{
+document.querySelectorAll(".plan").forEach(pl=>pl.classList.remove("selected"));
+p.classList.add("selected");
+selectedPlan=p.dataset;
+});
+});
+
+document.getElementById("pay-button").addEventListener("click",()=>{
+if(!selectedPlan){alert("Select a plan");return;}
+const upiLink=`upi://pay?pa=6261845683@ybl&pn=YourSite&cu=INR&am=${selectedPlan.amount}`;
+window.location.href=upiLink;
+setTimeout(()=>{
+document.getElementById("restricted-content").style.display="block";
+alert("Payment simulated. Restricted content unlocked.");
+},5000);
+});
+</script>
+</body>
+</html>
